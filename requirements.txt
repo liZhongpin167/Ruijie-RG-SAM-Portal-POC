@@ -1,0 +1,3 @@
+pyDes>=2.0
+pycryptodome>=3.10
+requests>=2.25
