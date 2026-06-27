@@ -86,7 +86,7 @@ if __name__ == '__main__':
     print()
     
     # 这些值从 pageInfo 接口获取
-    # 实际使用时请替换为真实值
+    # 实际使用时要替换为真实值
     SAMPLE_EXP = "010001"  # 固定 RSA 公钥指数 (65537)
     SAMPLE_MOD = "..."      # RSA 公钥模数（很长，从 pageInfo 获取）
     

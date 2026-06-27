@@ -79,7 +79,7 @@ GET /eportal/InterFace.do?method=pageInfo
 
 ---
 
-## 关键发现
+## 总结
 
 1. **密码翻转**: 这是一个简单混淆，不是加密
 2. **hex 编码**: charCodeAt 转 hex，也不是加密
@@ -87,4 +87,3 @@ GET /eportal/InterFace.do?method=pageInfo
 4. **公钥固定**: 同一设备所有用户公钥相同
 
 > 前端加密在客户端是可逆向的，因此攻击者只要伪造前端 JS 即可构造任意登录请求。
-> 真正的安全边界应该在服务端。

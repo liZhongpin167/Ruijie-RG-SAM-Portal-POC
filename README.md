@@ -1,40 +1,43 @@
-# 校园网安全审计 — Campus Network Security Audit
-
-> **RG-SAM+ Portal认证系统安全审计与漏洞分析**
-> 重庆建筑工程职业学院 · 信息技术部授权测试（邹老师）
 
 ---
 
-## 📋 项目概况
+## 📌 项目概况
 
-本项目对校内 **RG-SAM+ Portal认证系统** 进行了系统性安全审计，发现并验证了多个安全漏洞，包括：
+研究 **RG-SAM+ Portal认证系统** 安全漏洞
 
 | 严重性 | 漏洞 | 状态 |
 |:------:|:----|:----:|
-| 🔴 **致命** | **getOnlineUserInfo 未授权访问** — 空userIndex越权获取在线用户信息 | ⏳ 待修复 |
-| 🔴 **致命** | **PBEWithMD5AndDES 硬编码密钥** — 密钥'12'、固定salt、固定迭代，明文解密 | ⏳ 待修复 |
-| 🔴 **致命** | **freshOnlineUserInfo 同款越权** — 返回更完整的在线用户信息 | ⏳ 待修复 |
-| 🟡 **高危** | **JBoss JNP 1099 反序列化面暴露** | ⏳ 待评估 |
-| 🔵 **中危** | **认证凭据可重放** — Portal登录后session固化 | ✅ 已修复 |
-| 🔵 **中危** | **弱密码可枚举** — 初始密码策略不足 | ✅ 已修复 |
-| ⚪ **低危** | **UserIndex 明文泄露** | ⚪ 已评估 |
-| 🔄 **跟进** | **modifyPass等接口无认证** | 🔄 跟进中 |
+| 🔴 **致命** | **getOnlineUserInfo 未授权访问** — 空userIndex越权获取在线用户信息 | ✅ 已确认 |
+| 🔴 **致命** | **PBEWithMD5AndDES 硬编码密钥** — 密钥'12'、固定salt、固定迭代，明文解密 | ✅ 已确认 |
+| 🟡 **中危** | **认证凭据可重放** — Portal登录后session固化 | ✅ 已确认 |
+| 🟢 **低危** | **UserIndex 可预测性** | ✅ 已确认 |
 
-> ⚠️ **免责声明**：本仓库内容已获授权进行安全测试。所有漏洞已报告给学校信息技术部。请勿用于非法用途。
+> ⚠️ **免责声明**：本仓库内容已获授权进行安全测试，请勿用于非法用途。
 
 ---
 
 ## 🔍 核心漏洞详解
 
-### V-001：getOnlineUserInfo 未授权访问
+### V-001：getOnlineUserInfo / freshOnlineUserInfo 未授权访问
 
 **接口**: `/eportal/InterFace.do?method=getOnlineUserInfo`
-**参数**: `userIndex=`（空字符串即可）
-**危害**: GET请求即生效，浏览器直接打开URL就能拿到所有在线用户的加密凭据
+**参数**: `userIndex=`（空字符串即可，加不加都会返回）
+**危害**: GET请求即生效，浏览器直接打开URL就能拿到当前在线用户的加密凭据
 
-```bash
-# 只需一行curl
-curl "http://[TARGET]/eportal/InterFace.do?method=getOnlineUserInfo&userIndex="
+#### 复现效果
+
+**getOnlineUserInfo 接口**
+
+![getOnlineUserInfo 接口探测](images/get_online_user_info.png)
+
+**freshOnlineUserInfo 接口**（无需 userIndex）
+
+![freshOnlineUserInfo 接口探测](images/fresh_online_user_info.png)
+
+```
+# 漏洞复现
+curl "http://[TARGET]/eportal/InterFace.do?method=getOnlineUserInfo"
+curl "http://[TARGET]/eportal/InterFace.do?method=freshOnlineUserInfo"
 ```
 
 ### V-002：PBEWithMD5AndDES 硬编码密钥
@@ -58,13 +61,36 @@ selfUrl中的 `name`（学号）和 `password` 使用 Java PBEWithMD5AndDES 加�
 
 | 工具 | 说明 |
 |:----|:------|
-| `tools/pbe_decrypt/` | PBEWithMD5AndDES 一键解密工具 |
-| `tools/portal_login/` | Portal RSA 加密模拟 + 自动登录 |
-| `tools/pocs/` | 各漏洞 PoC 脚本 |
-| `tools/scan/` | JNP/JBoss 探测与扫描 |
-| `reports/` | 安全审计报告 |
-| `analysis/` | 前端JS逆向、协议分析笔记 |
+| `tools/pbe_decrypt/decrypt_sam.py` | PBEWithMD5AndDES 一键解密（核心） |
+| `tools/pbe_decrypt/fresh_online_user_info.py` | freshOnlineUserInfo 接口探测 + 凭据提取 |
+| `tools/pbe_decrypt/get_online_user_info.py` | getOnlineUserInfo 接口探测 + 凭据提取 |
+| `tools/pbe_decrypt/pbe_decrypt_demo.py` | PBE 解密全过程演示脚本（3步逐步输出） |
+| `tools/pocs/decode_tool_v5-指定服务器地址.py` | v5 变体 — 可手动指定 Portal 服务器地址 |
+| `tools/pocs/decode_tool_v3-搭配用法.py` | v3 变体 — 搭配用法说明 |
+| `tools/pocs/哈希解密.py` | 哈希解密辅助工具 |
+| `tools/portal_login/portal_rsa_encrypt.py` | Portal RSA 加密模拟 |
+| `tools/scan/scanner.py` | RG-SAM+ 基础信息收集扫描器 |
+| `analysis/攻击链分析.md` | 攻击链与漏洞关联分析 |
+| `analysis/PBEWithMD5AndDES 加密分析.md` | PBE 算法深度分析 |
+| `analysis/Portal 前端 JS 加密逆向分析.md` | Portal 前端 JS 逆向笔记 |
 
+####  运行效果
+**decode_tool_v5 主界面**
+![decode_tool_v5 主界面](images/decode_tool_v5.png) 
+**decode_tool_v5 辅助界面**
+![decode_tool_v5 辅助界面](images/decode_tool_v5-1.png)
+**自助**
+![自助界面](images/main.png)  
+**凭借解密后的账号密码登入**
+![凭密码登入](images/main2.png)
+**这里可查看用户敏感信息**
+ ![查看用户敏感信息](images/information.png)
+**修改他人密码**
+![修改他人密码](images/modifypassword.png) 
+**解绑网络设备**
+![解绑网络设备](images/networkcheck.png)
+**解密**
+![解绑网络设备](images/jiemi.png)
 ---
 
 ## 🧬 攻击链
@@ -79,16 +105,8 @@ selfUrl中的 `name`（学号）和 `password` 使用 Java PBEWithMD5AndDES 加�
                          ↓
                     学号 + 明文密码
                          ↓
-              Portal登录 → 自助服务 → 横向移动
+                登录 → 自助服务 → 横向移动
 ```
-
-这是锐捷官方从未披露的攻击链。从信息泄露到凭据还原到横向移动，一路畅通。
-
----
-
-## 📄 报告
-
-完整安全审计报告已提交至学校信息技术部。
 
 ---
 
@@ -101,8 +119,4 @@ selfUrl中的 `name`（学号）和 `password` 使用 Java PBEWithMD5AndDES 加�
 
 ## 🧑‍💻 作者
 
-- **朱宇祺** — 重庆建筑工程职业学院 · 信息安全技术应用专业
-- **小d** — AI安全研究助手
-
-> 🏛️ 授权范围：重庆建筑工程职业学院 · 信息技术部 · 邹老师授权测试
-> 📅 测试时间：2026年6月
+- **ZhongLiJan**

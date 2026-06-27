@@ -7,9 +7,9 @@ PBEWithMD5AndDES 解密工具 — RG-SAM+ Portal 认证系统
     python decrypt_sam.py <hex_encoded_string>
     
 示例:
-    python decrypt_sam.py b6e0a1c43d76c8e362ceb28c4c2636b6
+    python decrypt_sam.py b6e0xxxx76c8exxxcexxxxxc2636b6
 
-算法参数（全部硬编码，全国通用）:
+算法参数（硬编码，全国通用）:
     - 密钥密码: "12"
     - Salt: \\xc7\\x73\\x21\\x8c\\x7e\\xc8\\xee\\x99
     - 迭代次数: 20
@@ -95,7 +95,7 @@ def decrypt(hex_data: str) -> str:
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         print("用法: python decrypt_sam.py <hex_encoded_string>")
-        print("示例: python decrypt_sam.py b6e0a1c43d76c8e362ceb28c4c2636b6")
+        print("示例: python decrypt_sam.py b6e0xxxx76c8exxxcexxxxxc2636b6")
         sys.exit(1)
     
     encrypted = sys.argv[1]

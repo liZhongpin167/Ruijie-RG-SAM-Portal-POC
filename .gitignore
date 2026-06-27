@@ -30,3 +30,6 @@ targets.txt
 
 # Large binaries
 ysoserial-all.jar
+
+# Local backups (not uploaded)
+本地备份/
